@@ -1,6 +1,6 @@
 # 数据集成管理平台 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 构建一个 Web 管理平台，实现"连接 OLTP 数据源 → 多选表 → AI 分析 → 一键创建 Kafka+Flink+Doris 整条数据链路"的全流程自动化
 
@@ -117,7 +117,7 @@ frontend/
 - Create: `backend/src/main/java/com/datasync/DataSyncApplication.java`
 - Create: `backend/src/test/resources/application-test.yml`
 
-- [ ] **Step 1: 创建 pom.xml**
+- [x] **Step 1: 创建 pom.xml**
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -209,7 +209,7 @@ frontend/
 </project>
 ```
 
-- [ ] **Step 2: 创建 application.yml**
+- [x] **Step 2: 创建 application.yml**
 
 ```yaml
 spring:
@@ -253,7 +253,7 @@ datasync:
     secret-key: "change-this-to-a-secure-32-byte-key!"
 ```
 
-- [ ] **Step 3: 创建 application-local.yml**
+- [x] **Step 3: 创建 application-local.yml**
 
 ```yaml
 spring:
@@ -272,7 +272,7 @@ datasync:
     password:
 ```
 
-- [ ] **Step 4: 创建 DataSyncApplication.java**
+- [x] **Step 4: 创建 DataSyncApplication.java**
 
 ```java
 package com.datasync;
@@ -288,7 +288,7 @@ public class DataSyncApplication {
 }
 ```
 
-- [ ] **Step 5: 创建 application-test.yml**
+- [x] **Step 5: 创建 application-test.yml**
 
 ```yaml
 spring:
@@ -317,7 +317,7 @@ datasync:
     secret-key: "test-secret-key-32-bytes-long!!"
 ```
 
-- [ ] **Step 6: 验证项目可编译**
+- [x] **Step 6: 验证项目可编译**
 
 ```bash
 cd backend && mvn compile -q
@@ -335,7 +335,7 @@ Expected: BUILD SUCCESS
 - Create: `backend/src/main/java/com/datasync/infra/ErrorResponse.java`
 - Test: `backend/src/test/java/com/datasync/infra/CryptoUtilTest.java`
 
-- [ ] **Step 1: 创建 CryptoUtil.java（AES 加密/解密）**
+- [x] **Step 1: 创建 CryptoUtil.java（AES 加密/解密）**
 
 ```java
 package com.datasync.infra;
@@ -386,7 +386,7 @@ public class CryptoUtil {
 }
 ```
 
-- [ ] **Step 2: 创建 ErrorResponse.java**
+- [x] **Step 2: 创建 ErrorResponse.java**
 
 ```java
 package com.datasync.infra;
@@ -405,7 +405,7 @@ public record ErrorResponse(
 }
 ```
 
-- [ ] **Step 3: 创建 GlobalExceptionHandler.java**
+- [x] **Step 3: 创建 GlobalExceptionHandler.java**
 
 ```java
 package com.datasync.infra;
@@ -432,7 +432,7 @@ public class GlobalExceptionHandler {
 }
 ```
 
-- [ ] **Step 4: 创建 CryptoUtilTest.java**
+- [x] **Step 4: 创建 CryptoUtilTest.java**
 
 ```java
 package com.datasync.infra;
@@ -467,7 +467,7 @@ class CryptoUtilTest {
 }
 ```
 
-- [ ] **Step 5: 运行测试**
+- [x] **Step 5: 运行测试**
 
 ```bash
 cd backend && mvn test -Dtest=CryptoUtilTest -q
@@ -484,7 +484,7 @@ Expected: 3 tests passed
 - Create: `backend/src/main/java/com/datasync/datasource/DataSource.java`
 - Create: `backend/src/main/java/com/datasync/datasource/DataSourceRepository.java`
 
-- [ ] **Step 1: 创建 DataSourceType.java 枚举**
+- [x] **Step 1: 创建 DataSourceType.java 枚举**
 
 ```java
 package com.datasync.datasource;
@@ -496,7 +496,7 @@ public enum DataSourceType {
 }
 ```
 
-- [ ] **Step 2: 创建 DataSource.java 实体**
+- [x] **Step 2: 创建 DataSource.java 实体**
 
 ```java
 package com.datasync.datasource;
@@ -554,7 +554,7 @@ public class DataSource {
 }
 ```
 
-- [ ] **Step 3: 创建 DataSourceRepository.java**
+- [x] **Step 3: 创建 DataSourceRepository.java**
 
 ```java
 package com.datasync.datasource;
@@ -574,7 +574,7 @@ public interface DataSourceRepository extends JpaRepository<DataSource, Long> {
 - Create: `backend/src/main/java/com/datasync/datasource/dto/TableInfo.java`
 - Create: `backend/src/main/java/com/datasync/datasource/dto/ColumnInfo.java`
 
-- [ ] **Step 1: 创建 CreateDataSourceRequest.java**
+- [x] **Step 1: 创建 CreateDataSourceRequest.java**
 
 ```java
 package com.datasync.datasource.dto;
@@ -593,7 +593,7 @@ public record CreateDataSourceRequest(
 ) {}
 ```
 
-- [ ] **Step 2: 创建 TableInfo.java**
+- [x] **Step 2: 创建 TableInfo.java**
 
 ```java
 package com.datasync.datasource.dto;
@@ -607,7 +607,7 @@ public record TableInfo(
 ) {}
 ```
 
-- [ ] **Step 3: 创建 ColumnInfo.java**
+- [x] **Step 3: 创建 ColumnInfo.java**
 
 ```java
 package com.datasync.datasource.dto;
@@ -645,7 +645,7 @@ public record ColumnInfo(
 **Files:**
 - Create: `backend/src/main/java/com/datasync/datasource/DataSourceService.java`
 
-- [ ] **Step 1: 创建 DataSourceService.java**
+- [x] **Step 1: 创建 DataSourceService.java**
 
 ```java
 package com.datasync.datasource;
@@ -855,7 +855,7 @@ public class DataSourceService {
 }
 ```
 
-- [ ] **Step 2: 创建 DataSourceServiceTest.java**
+- [x] **Step 2: 创建 DataSourceServiceTest.java**
 
 ```java
 package com.datasync.datasource;
@@ -921,7 +921,7 @@ class DataSourceServiceTest {
 }
 ```
 
-- [ ] **Step 3: 运行测试**
+- [x] **Step 3: 运行测试**
 
 ```bash
 cd backend && mvn test -Dtest=DataSourceServiceTest -q
@@ -936,7 +936,7 @@ Expected: 3 tests passed
 **Files:**
 - Create: `backend/src/main/java/com/datasync/datasource/DataSourceController.java`
 
-- [ ] **Step 1: 创建 DataSourceController.java**
+- [x] **Step 1: 创建 DataSourceController.java**
 
 ```java
 package com.datasync.datasource;
@@ -1010,7 +1010,7 @@ public class DataSourceController {
 }
 ```
 
-- [ ] **Step 2: 编译验证**
+- [x] **Step 2: 编译验证**
 
 ```bash
 cd backend && mvn compile -q
@@ -1029,7 +1029,7 @@ Expected: BUILD SUCCESS
 - Create: `backend/src/main/java/com/datasync/ai/dto/TableAnalysisResult.java`
 - Create: `backend/src/main/java/com/datasync/ai/prompt/AnalysisPromptBuilder.java`
 
-- [ ] **Step 1: 创建 TableAnalyzeRequest.java**
+- [x] **Step 1: 创建 TableAnalyzeRequest.java**
 
 ```java
 package com.datasync.ai.dto;
@@ -1044,7 +1044,7 @@ public record TableAnalyzeRequest(
 ) {}
 ```
 
-- [ ] **Step 2: 创建 TableAnalysisResult.java**
+- [x] **Step 2: 创建 TableAnalysisResult.java**
 
 ```java
 package com.datasync.ai.dto;
@@ -1067,7 +1067,7 @@ public record TableAnalysisResult(
 }
 ```
 
-- [ ] **Step 3: 创建 AnalysisPromptBuilder.java**
+- [x] **Step 3: 创建 AnalysisPromptBuilder.java**
 
 ```java
 package com.datasync.ai.prompt;
@@ -1156,7 +1156,7 @@ public class AnalysisPromptBuilder {
 }
 ```
 
-- [ ] **Step 4: 编译验证**
+- [x] **Step 4: 编译验证**
 
 ```bash
 cd backend && mvn compile -q
@@ -1172,7 +1172,7 @@ Expected: BUILD SUCCESS
 - Create: `backend/src/main/java/com/datasync/ai/AiService.java`
 - Test: `backend/src/test/java/com/datasync/ai/AiServiceTest.java`
 
-- [ ] **Step 1: 创建 AiService.java**
+- [x] **Step 1: 创建 AiService.java**
 
 ```java
 package com.datasync.ai;
@@ -1321,7 +1321,7 @@ public class AiService {
 }
 ```
 
-- [ ] **Step 2: 创建 AiServiceTest.java**
+- [x] **Step 2: 创建 AiServiceTest.java**
 
 ```java
 package com.datasync.ai;
@@ -1371,7 +1371,7 @@ class AiServiceTest {
 }
 ```
 
-- [ ] **Step 3: 编译验证**
+- [x] **Step 3: 编译验证**
 
 ```bash
 cd backend && mvn compile -q
@@ -1386,7 +1386,7 @@ Expected: BUILD SUCCESS
 **Files:**
 - Create: `backend/src/main/java/com/datasync/ai/AiController.java`
 
-- [ ] **Step 1: 创建 AiController.java**
+- [x] **Step 1: 创建 AiController.java**
 
 ```java
 package com.datasync.ai;
@@ -1432,7 +1432,7 @@ public class AiController {
 - Create: `backend/src/main/java/com/datasync/batch/TaskLog.java`
 - Create: `backend/src/main/java/com/datasync/batch/TaskLogRepository.java`
 
-- [ ] **Step 1: 创建 SyncTaskStatus.java 枚举**
+- [x] **Step 1: 创建 SyncTaskStatus.java 枚举**
 
 ```java
 package com.datasync.batch;
@@ -1447,7 +1447,7 @@ public enum SyncTaskStatus {
 }
 ```
 
-- [ ] **Step 2: 创建 BatchJob.java**
+- [x] **Step 2: 创建 BatchJob.java**
 
 ```java
 package com.datasync.batch;
@@ -1513,7 +1513,7 @@ public class BatchJob {
 }
 ```
 
-- [ ] **Step 3: 创建 BatchJobRepository.java**
+- [x] **Step 3: 创建 BatchJobRepository.java**
 
 ```java
 package com.datasync.batch;
@@ -1527,7 +1527,7 @@ public interface BatchJobRepository extends JpaRepository<BatchJob, Long> {
 }
 ```
 
-- [ ] **Step 4: 创建 SyncTask.java**
+- [x] **Step 4: 创建 SyncTask.java**
 
 ```java
 package com.datasync.batch;
@@ -1612,7 +1612,7 @@ public class SyncTask {
 }
 ```
 
-- [ ] **Step 5: 创建 SyncTaskRepository.java**
+- [x] **Step 5: 创建 SyncTaskRepository.java**
 
 ```java
 package com.datasync.batch;
@@ -1626,7 +1626,7 @@ public interface SyncTaskRepository extends JpaRepository<SyncTask, Long> {
 }
 ```
 
-- [ ] **Step 6: 创建 TaskLog.java**
+- [x] **Step 6: 创建 TaskLog.java**
 
 ```java
 package com.datasync.batch;
@@ -1670,7 +1670,7 @@ public class TaskLog {
 }
 ```
 
-- [ ] **Step 7: 创建 TaskLogRepository.java**
+- [x] **Step 7: 创建 TaskLogRepository.java**
 
 ```java
 package com.datasync.batch;
@@ -1692,7 +1692,7 @@ public interface TaskLogRepository extends JpaRepository<TaskLog, Long> {
 - Create: `backend/src/main/java/com/datasync/batch/dto/BatchJobResponse.java`
 - Create: `backend/src/main/java/com/datasync/batch/dto/TableSyncConfig.java`
 
-- [ ] **Step 1: 创建 TableSyncConfig.java**
+- [x] **Step 1: 创建 TableSyncConfig.java**
 
 ```java
 package com.datasync.batch.dto;
@@ -1710,7 +1710,7 @@ public record TableSyncConfig(
 ) {}
 ```
 
-- [ ] **Step 2: 创建 CreateBatchJobRequest.java**
+- [x] **Step 2: 创建 CreateBatchJobRequest.java**
 
 ```java
 package com.datasync.batch.dto;
@@ -1728,7 +1728,7 @@ public record CreateBatchJobRequest(
 ) {}
 ```
 
-- [ ] **Step 3: 创建 BatchJobResponse.java**
+- [x] **Step 3: 创建 BatchJobResponse.java**
 
 ```java
 package com.datasync.batch.dto;
@@ -1767,7 +1767,7 @@ public record BatchJobResponse(
 **Files:**
 - Create: `backend/src/main/java/com/datasync/kafka/KafkaAdminService.java`
 
-- [ ] **Step 1: 创建 KafkaAdminService.java**
+- [x] **Step 1: 创建 KafkaAdminService.java**
 
 ```java
 package com.datasync.kafka;
@@ -1839,7 +1839,7 @@ public class KafkaAdminService {
 **Files:**
 - Create: `backend/src/main/java/com/datasync/flink/FlinkTaskService.java`
 
-- [ ] **Step 1: 创建 FlinkTaskService.java**
+- [x] **Step 1: 创建 FlinkTaskService.java**
 
 ```java
 package com.datasync.flink;
@@ -2007,7 +2007,7 @@ public class FlinkTaskService {
 **Files:**
 - Create: `backend/src/main/java/com/datasync/doris/DorisService.java`
 
-- [ ] **Step 1: 创建 DorisService.java**
+- [x] **Step 1: 创建 DorisService.java**
 
 ```java
 package com.datasync.doris;
@@ -2135,7 +2135,7 @@ public class DorisService {
 **Files:**
 - Create: `backend/src/main/java/com/datasync/batch/BatchJobOrchestrator.java`
 
-- [ ] **Step 1: 创建 BatchJobOrchestrator.java**
+- [x] **Step 1: 创建 BatchJobOrchestrator.java**
 
 ```java
 package com.datasync.batch;
@@ -2284,7 +2284,7 @@ public class BatchJobOrchestrator {
 }
 ```
 
-- [ ] **Step 2: 在 DataSyncApplication.java 启用 @EnableAsync**
+- [x] **Step 2: 在 DataSyncApplication.java 启用 @EnableAsync**
 
 ```java
 package com.datasync;
@@ -2302,7 +2302,7 @@ public class DataSyncApplication {
 }
 ```
 
-- [ ] **Step 3: 编译验证**
+- [x] **Step 3: 编译验证**
 
 ```bash
 cd backend && mvn compile -q
@@ -2317,7 +2317,7 @@ Expected: BUILD SUCCESS
 **Files:**
 - Create: `backend/src/main/java/com/datasync/batch/BatchJobController.java`
 
-- [ ] **Step 1: 创建 BatchJobController.java**
+- [x] **Step 1: 创建 BatchJobController.java**
 
 ```java
 package com.datasync.batch;
@@ -2429,7 +2429,7 @@ public class BatchJobController {
 - Create: `frontend/tsconfig.json`
 - Create: `frontend/index.html`
 
-- [ ] **Step 1: 创建 package.json**
+- [x] **Step 1: 创建 package.json**
 
 ```json
 {
@@ -2460,7 +2460,7 @@ public class BatchJobController {
 }
 ```
 
-- [ ] **Step 2: 创建 vite.config.ts**
+- [x] **Step 2: 创建 vite.config.ts**
 
 ```typescript
 import { defineConfig } from 'vite';
@@ -2480,7 +2480,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 3: 创建 tsconfig.json**
+- [x] **Step 3: 创建 tsconfig.json**
 
 ```json
 {
@@ -2506,7 +2506,7 @@ export default defineConfig({
 }
 ```
 
-- [ ] **Step 4: 创建 index.html**
+- [x] **Step 4: 创建 index.html**
 
 ```html
 <!doctype html>
@@ -2523,7 +2523,7 @@ export default defineConfig({
 </html>
 ```
 
-- [ ] **Step 5: 安装依赖并验证**
+- [x] **Step 5: 安装依赖并验证**
 
 ```bash
 cd frontend && npm install
@@ -2541,7 +2541,7 @@ cd frontend && npm install
 - Create: `frontend/src/api/ai.ts`
 - Create: `frontend/src/api/batchJobs.ts`
 
-- [ ] **Step 1: 创建 types/index.ts**
+- [x] **Step 1: 创建 types/index.ts**
 
 ```typescript
 export interface DataSource {
@@ -2627,7 +2627,7 @@ export interface BatchJobResponse {
 }
 ```
 
-- [ ] **Step 2: 创建 api/client.ts**
+- [x] **Step 2: 创建 api/client.ts**
 
 ```typescript
 import axios from 'axios';
@@ -2639,7 +2639,7 @@ export const apiClient = axios.create({
 });
 ```
 
-- [ ] **Step 3: 创建 api/datasources.ts**
+- [x] **Step 3: 创建 api/datasources.ts**
 
 ```typescript
 import { apiClient } from './client';
@@ -2659,7 +2659,7 @@ export const datasourceApi = {
 };
 ```
 
-- [ ] **Step 4: 创建 api/ai.ts**
+- [x] **Step 4: 创建 api/ai.ts**
 
 ```typescript
 import { apiClient } from './client';
@@ -2673,7 +2673,7 @@ export const aiApi = {
 };
 ```
 
-- [ ] **Step 5: 创建 api/batchJobs.ts**
+- [x] **Step 5: 创建 api/batchJobs.ts**
 
 ```typescript
 import { apiClient } from './client';
@@ -2687,7 +2687,7 @@ export const batchJobApi = {
 };
 ```
 
-- [ ] **Step 6: 创建 main.tsx**
+- [x] **Step 6: 创建 main.tsx**
 
 ```tsx
 import React from 'react';
@@ -2724,7 +2724,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 **Files:**
 - Create: `frontend/src/App.tsx`
 
-- [ ] **Step 1: 创建 App.tsx**
+- [x] **Step 1: 创建 App.tsx**
 
 ```tsx
 import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
@@ -2785,7 +2785,7 @@ export default function App() {
 **Files:**
 - Create: `frontend/src/pages/DataSourcePage.tsx`
 
-- [ ] **Step 1: 创建 DataSourcePage.tsx**
+- [x] **Step 1: 创建 DataSourcePage.tsx**
 
 ```tsx
 import { useState } from 'react';
@@ -2895,7 +2895,7 @@ export default function DataSourcePage() {
 - Create: `frontend/src/pages/TableSelectorPage.tsx`
 - Create: `frontend/src/pages/TableDetailModal.tsx`
 
-- [ ] **Step 1: 创建 TableDetailModal.tsx**
+- [x] **Step 1: 创建 TableDetailModal.tsx**
 
 ```tsx
 import { Modal, Table, Tag } from 'antd';
@@ -2932,7 +2932,7 @@ export default function TableDetailModal({ open, onClose, schema }: Props) {
 }
 ```
 
-- [ ] **Step 2: 创建 TableSelectorPage.tsx**
+- [x] **Step 2: 创建 TableSelectorPage.tsx**
 
 ```tsx
 import { useState } from 'react';
@@ -3064,7 +3064,7 @@ export default function TableSelectorPage() {
 **Files:**
 - Create: `frontend/src/pages/TaskMonitorPage.tsx`
 
-- [ ] **Step 1: 创建 TaskMonitorPage.tsx**
+- [x] **Step 1: 创建 TaskMonitorPage.tsx**
 
 ```tsx
 import { Table, Card, Tag, Space, Button } from 'antd';
