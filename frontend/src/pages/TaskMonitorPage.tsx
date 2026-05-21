@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Table, Card, Tag, Space, Button, Modal, List, message } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { ReloadOutlined, PlayCircleOutlined, StopOutlined, RedoOutlined, FileTextOutlined } from '@ant-design/icons';
+import { ReloadOutlined, PlayCircleOutlined, StopOutlined, RedoOutlined, FileTextOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { batchJobApi } from '../api/batchJobs';
 import { syncTaskApi } from '../api/syncTasks';
 import type { BatchJobResponse, TaskSummary, TaskLogEntry } from '../types';
@@ -75,6 +75,20 @@ export default function TaskMonitorPage() {
     }
   };
 
+  const handleRoutineLoadStatus = async (jobId: number, task: TaskSummary) => {
+    try {
+      const res = await batchJobApi.getRoutineLoadStatus(jobId);
+      const status = res.data.find(s => s.taskId === task.taskId);
+      if (status) {
+        message.info(`Routine Load [${status.routineLoadName}]: ${status.status}`);
+      } else {
+        message.info('该任务未配置 Routine Load');
+      }
+    } catch {
+      message.error('获取 Routine Load 状态失败');
+    }
+  };
+
   const columns = [
     { title: '任务名称', dataIndex: 'name', key: 'name' },
     {
@@ -114,7 +128,7 @@ export default function TaskMonitorPage() {
     },
   ];
 
-  const expandedTaskColumns = [
+  const expandedTaskColumns = (jobId: number) => [
     { title: '表名', dataIndex: 'tableName', key: 'tableName' },
     { title: 'Schema', dataIndex: 'schemaName', key: 'schemaName' },
     {
@@ -152,6 +166,13 @@ export default function TaskMonitorPage() {
             icon={<FileTextOutlined />}
             onClick={() => handleViewLogs(task.taskId)}
           />
+          <Button
+            size="small"
+            icon={<InfoCircleOutlined />}
+            onClick={() => handleRoutineLoadStatus(jobId, task)}
+          >
+            RL状态
+          </Button>
         </Space>
       ),
     },
@@ -175,7 +196,7 @@ export default function TaskMonitorPage() {
                 rowKey="taskId"
                 pagination={false}
                 size="small"
-                columns={expandedTaskColumns}
+                columns={expandedTaskColumns(record.id)}
               />
             ),
           }}

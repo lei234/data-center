@@ -2,7 +2,9 @@ package com.datasync.batch;
 
 import com.datasync.batch.dto.BatchJobResponse;
 import com.datasync.batch.dto.CreateBatchJobRequest;
+import com.datasync.batch.dto.RoutineLoadStatusResponse;
 import com.datasync.batch.dto.TableSyncConfig;
+import com.datasync.doris.DorisService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -17,15 +19,18 @@ public class BatchJobController {
     private final SyncTaskRepository syncTaskRepository;
     private final TaskLogRepository taskLogRepository;
     private final BatchJobOrchestrator orchestrator;
+    private final DorisService dorisService;
 
     public BatchJobController(BatchJobRepository batchJobRepository,
                               SyncTaskRepository syncTaskRepository,
                               TaskLogRepository taskLogRepository,
-                              BatchJobOrchestrator orchestrator) {
+                              BatchJobOrchestrator orchestrator,
+                              DorisService dorisService) {
         this.batchJobRepository = batchJobRepository;
         this.syncTaskRepository = syncTaskRepository;
         this.taskLogRepository = taskLogRepository;
         this.orchestrator = orchestrator;
+        this.dorisService = dorisService;
     }
 
     @PostMapping
@@ -67,6 +72,19 @@ public class BatchJobController {
         BatchJob job = batchJobRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("BatchJob not found: " + id));
         return toResponse(job);
+    }
+
+    @GetMapping("/{id}/routine-load-status")
+    public List<RoutineLoadStatusResponse> getRoutineLoadStatus(@PathVariable Long id) {
+        BatchJob job = batchJobRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("BatchJob not found: " + id));
+        return job.getTasks().stream()
+                .filter(t -> t.getRoutineLoadName() != null && t.getDorisDatabase() != null)
+                .map(t -> {
+                    String status = dorisService.getRoutineLoadStatus(t.getDorisDatabase(), t.getRoutineLoadName());
+                    return new RoutineLoadStatusResponse(t.getId(), t.getTableName(), t.getRoutineLoadName(), status);
+                })
+                .toList();
     }
 
     private BatchJobResponse toResponse(BatchJob job) {

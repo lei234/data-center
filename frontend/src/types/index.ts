@@ -85,3 +85,10 @@ export interface TaskLogEntry {
   level: string;
   message: string;
 }
+
+export interface RoutineLoadStatus {
+  taskId: number;
+  tableName: string;
+  routineLoadName: string;
+  status: string;
+}
