@@ -4,6 +4,8 @@ import com.datasync.datasource.dto.ColumnInfo;
 import com.datasync.datasource.dto.CreateDataSourceRequest;
 import com.datasync.datasource.dto.TableInfo;
 import com.datasync.infra.CryptoUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +17,8 @@ import java.util.Optional;
 
 @Service
 public class DataSourceService {
+
+    private static final Logger log = LoggerFactory.getLogger(DataSourceService.class);
 
     private final DataSourceRepository repository;
     private final CryptoUtil cryptoUtil;
@@ -47,7 +51,10 @@ public class DataSourceService {
     @Transactional
     public DataSource update(Long id, CreateDataSourceRequest request) {
         DataSource ds = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("DataSource not found: " + id));
+                .orElseThrow(() -> {
+                    log.warn("Attempt to update non-existent data source: {}", id);
+                    return new IllegalArgumentException("Data source not found");
+                });
         ds.setName(request.name());
         ds.setType(request.type());
         ds.setJdbcUrl(request.jdbcUrl());
@@ -60,7 +67,8 @@ public class DataSourceService {
     @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new IllegalArgumentException("DataSource not found: " + id);
+            log.warn("Attempt to delete non-existent data source: {}", id);
+            throw new IllegalArgumentException("Data source not found");
         }
         repository.deleteById(id);
     }
@@ -70,31 +78,53 @@ public class DataSourceService {
                 request.jdbcUrl(), request.username(), request.password())) {
             return conn.isValid(5);
         } catch (Exception e) {
+            log.warn("Connection test failed for new data source: {}", e.getMessage());
             return false;
         }
     }
 
     public boolean testConnection(Long id) {
         DataSource ds = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("DataSource not found: " + id));
+                .orElseThrow(() -> {
+                    log.warn("Connection test requested for non-existent data source: {}", id);
+                    return new IllegalArgumentException("Data source not found");
+                });
         try (Connection conn = createConnection(
-                ds.getJdbcUrl(), ds.getUsername(), cryptoUtil.decrypt(ds.getPasswordEncrypted()))) {
+                ds.getJdbcUrl(), ds.getUsername(), decryptPassword(ds))) {
             return conn.isValid(5);
         } catch (Exception e) {
+            log.warn("Connection test failed for data source {}: {}", id, e.getMessage());
             return false;
         }
     }
 
     public List<TableInfo> listTables(Long id) {
         DataSource ds = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("DataSource not found: " + id));
+                .orElseThrow(() -> {
+                    log.warn("List tables requested for non-existent data source: {}", id);
+                    return new IllegalArgumentException("Data source not found");
+                });
         return fetchTables(ds);
     }
 
     public ColumnInfo getTableSchema(Long id, String schemaName, String tableName) {
         DataSource ds = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("DataSource not found: " + id));
+                .orElseThrow(() -> {
+                    log.warn("Get schema requested for non-existent data source: {}", id);
+                    return new IllegalArgumentException("Data source not found");
+                });
         return fetchTableSchema(ds, schemaName, tableName);
+    }
+
+    private String decryptPassword(DataSource ds) {
+        String encrypted = ds.getPasswordEncrypted();
+        String plainText = cryptoUtil.decryptWithMigration(encrypted);
+        if (cryptoUtil.needsMigration(encrypted)) {
+            log.info("Re-encrypting legacy ECB password for data source: {}", ds.getId());
+            ds.setPasswordEncrypted(cryptoUtil.encrypt(plainText));
+            repository.save(ds);
+        }
+        return plainText;
     }
 
     private Connection createConnection(String jdbcUrl, String username, String password) throws SQLException {
@@ -102,7 +132,7 @@ public class DataSourceService {
     }
 
     private List<TableInfo> fetchTables(DataSource ds) {
-        String password = cryptoUtil.decrypt(ds.getPasswordEncrypted());
+        String password = decryptPassword(ds);
         List<TableInfo> tables = new ArrayList<>();
         try (Connection conn = createConnection(ds.getJdbcUrl(), ds.getUsername(), password)) {
             DatabaseMetaData meta = conn.getMetaData();
@@ -117,7 +147,8 @@ public class DataSourceService {
                 tables.add(new TableInfo(schema, tableName, remark, colCount, rowCount));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch tables: " + e.getMessage(), e);
+            log.error("Failed to fetch tables for data source {}: {}", ds.getId(), e.getMessage());
+            throw new RuntimeException("Failed to fetch tables", e);
         }
         return tables;
     }
@@ -156,13 +187,13 @@ public class DataSourceService {
                 }
             }
         } catch (SQLException e) {
-            // COUNT failure should not break table enumeration; return 0 as fallback
+            log.debug("Failed to get row count for {}.{}: {}", schema, table, e.getMessage());
         }
         return 0;
     }
 
     private ColumnInfo fetchTableSchema(DataSource ds, String schemaName, String tableName) {
-        String password = cryptoUtil.decrypt(ds.getPasswordEncrypted());
+        String password = decryptPassword(ds);
         try (Connection conn = createConnection(ds.getJdbcUrl(), ds.getUsername(), password)) {
             DatabaseMetaData meta = conn.getMetaData();
 
@@ -209,7 +240,8 @@ public class DataSourceService {
             long estimatedRows = getRowCount(conn, schemaName, tableName);
             return new ColumnInfo(schemaName, tableName, columns, pkColumns, indexes, estimatedRows);
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch table schema: " + e.getMessage(), e);
+            log.error("Failed to fetch table schema for data source {}: {}", ds.getId(), e.getMessage());
+            throw new RuntimeException("Failed to fetch table schema", e);
         }
     }
 }

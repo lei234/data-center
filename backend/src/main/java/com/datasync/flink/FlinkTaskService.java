@@ -44,7 +44,8 @@ public class FlinkTaskService {
             log.info("Submitted Flink job: {} -> {}", jobName, jobId);
             return jobId;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to submit Flink job: " + jobName, e);
+            log.error("Failed to submit Flink job: {}", jobName, e);
+            throw new RuntimeException("Failed to submit Flink job", e);
         }
     }
 
@@ -66,7 +67,8 @@ public class FlinkTaskService {
             restTemplate.patchForObject(url, null, Void.class);
             log.info("Stopped Flink job: {}", jobId);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to stop Flink job: " + jobId, e);
+            log.error("Failed to stop Flink job: {}", jobId, e);
+            throw new RuntimeException("Failed to stop Flink job", e);
         }
     }
 

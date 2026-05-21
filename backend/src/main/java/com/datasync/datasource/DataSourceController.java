@@ -2,6 +2,7 @@ package com.datasync.datasource;
 
 import com.datasync.datasource.dto.ColumnInfo;
 import com.datasync.datasource.dto.CreateDataSourceRequest;
+import com.datasync.datasource.dto.DataSourceResponse;
 import com.datasync.datasource.dto.TableInfo;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -22,8 +23,8 @@ public class DataSourceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public DataSource create(@Valid @RequestBody CreateDataSourceRequest request) {
-        return service.create(request);
+    public DataSourceResponse create(@Valid @RequestBody CreateDataSourceRequest request) {
+        return DataSourceResponse.from(service.create(request));
     }
 
     @PostMapping("/{id}/test")
@@ -33,19 +34,22 @@ public class DataSourceController {
     }
 
     @GetMapping
-    public List<DataSource> list() {
-        return service.listAll();
+    public List<DataSourceResponse> list() {
+        return service.listAll().stream()
+                .map(DataSourceResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public DataSource getById(@PathVariable Long id) {
+    public DataSourceResponse getById(@PathVariable Long id) {
         return service.getById(id)
-                .orElseThrow(() -> new IllegalArgumentException("DataSource not found: " + id));
+                .map(DataSourceResponse::from)
+                .orElseThrow(() -> new IllegalArgumentException("Data source not found"));
     }
 
     @PutMapping("/{id}")
-    public DataSource update(@PathVariable Long id, @Valid @RequestBody CreateDataSourceRequest request) {
-        return service.update(id, request);
+    public DataSourceResponse update(@PathVariable Long id, @Valid @RequestBody CreateDataSourceRequest request) {
+        return DataSourceResponse.from(service.update(id, request));
     }
 
     @DeleteMapping("/{id}")
