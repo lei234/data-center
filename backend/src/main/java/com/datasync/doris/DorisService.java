@@ -7,6 +7,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.stereotype.Service;
 
+import com.datasync.datasource.dto.ColumnInfo;
+
+import java.sql.Types;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
@@ -60,6 +64,47 @@ public class DorisService {
         sb.append("    'replication_allocation' = 'tag.location.default: 1'\n");
         sb.append(");\n");
         return sb.toString();
+    }
+
+    public static Map<String, String> buildColumnMap(ColumnInfo columnInfo) {
+        Map<String, String> map = new LinkedHashMap<>();
+        // Put primary key columns first for DUPLICATE KEY / DISTRIBUTED BY HASH
+        for (String pk : columnInfo.primaryKeyColumns()) {
+            for (var col : columnInfo.columns()) {
+                if (col.name().equals(pk)) {
+                    map.put(col.name(), jdbcTypeToDorisType(col.jdbcType(), col.typeName()));
+                    break;
+                }
+            }
+        }
+        // Then put remaining columns
+        for (var col : columnInfo.columns()) {
+            if (!map.containsKey(col.name())) {
+                map.put(col.name(), jdbcTypeToDorisType(col.jdbcType(), col.typeName()));
+            }
+        }
+        return map;
+    }
+
+    private static String jdbcTypeToDorisType(int jdbcType, String typeName) {
+        return switch (jdbcType) {
+            case Types.TINYINT, Types.SMALLINT, Types.INTEGER -> "INT";
+            case Types.BIGINT -> "BIGINT";
+            case Types.FLOAT, Types.REAL -> "FLOAT";
+            case Types.DOUBLE -> "DOUBLE";
+            case Types.DECIMAL, Types.NUMERIC -> "DECIMAL(38,18)";
+            case Types.VARCHAR, Types.CHAR, Types.LONGVARCHAR, Types.NVARCHAR, Types.LONGNVARCHAR -> {
+                String upper = typeName.toUpperCase();
+                if (upper.contains("VARCHAR")) yield "VARCHAR(255)";
+                if (upper.contains("CHAR")) yield "CHAR(100)";
+                if (upper.contains("TEXT") || upper.contains("CLOB")) yield "TEXT";
+                yield "STRING";
+            }
+            case Types.DATE -> "DATE";
+            case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE -> "DATETIME";
+            case Types.BOOLEAN, Types.BIT -> "BOOLEAN";
+            default -> "STRING";
+        };
     }
 
     public void createRoutineLoad(String database, String loadName, String kafkaTopic,

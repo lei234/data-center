@@ -9,6 +9,10 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import com.datasync.datasource.dto.ColumnInfo.ColumnDetail;
+
+import java.sql.Types;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -67,7 +71,8 @@ public class FlinkTaskService {
     }
 
     public String generateCdcSql(String sourceType, String jdbcUrl, String username, String password,
-                                  String schemaName, String tableName, String kafkaTopic, String kafkaBootstrap) {
+                                  String schemaName, String tableName, String kafkaTopic, String kafkaBootstrap,
+                                  List<ColumnDetail> columns, List<String> primaryKeys) {
         String sourceConnector = switch (sourceType.toLowerCase()) {
             case "mysql" -> "mysql-cdc";
             case "postgresql" -> "postgres-cdc";
@@ -76,9 +81,12 @@ public class FlinkTaskService {
         };
 
         String encodedPassword = password.replace("'", "\\'");
+        String sourceColumns = buildColumnsBlock(columns, primaryKeys);
+        String sinkColumns = buildColumnsBlock(columns, null);
 
         return """
                 CREATE TABLE flink_cdc_source_%s (
+                %s
                 ) WITH (
                     'connector' = '%s',
                     'hostname' = '%s',
@@ -91,6 +99,7 @@ public class FlinkTaskService {
                 );
 
                 CREATE TABLE kafka_sink_%s (
+                %s
                 ) WITH (
                     'connector' = 'kafka',
                     'topic' = '%s',
@@ -100,13 +109,53 @@ public class FlinkTaskService {
 
                 INSERT INTO kafka_sink_%s SELECT * FROM flink_cdc_source_%s;
                 """.formatted(
-                tableName, sourceConnector,
+                tableName, sourceColumns, sourceConnector,
                 extractHost(jdbcUrl), extractPort(jdbcUrl),
                 username, encodedPassword,
                 extractDatabase(jdbcUrl), schemaName, tableName,
-                tableName, kafkaTopic, kafkaBootstrap,
+                tableName, sinkColumns,
+                kafkaTopic, kafkaBootstrap,
                 tableName, tableName
         );
+    }
+
+    private String buildColumnsBlock(List<ColumnDetail> columns, List<String> primaryKeys) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < columns.size(); i++) {
+            ColumnDetail col = columns.get(i);
+            String flinkType = jdbcTypeToFlinkType(col.jdbcType());
+            sb.append("    `").append(col.name()).append("` ").append(flinkType).append(",\n");
+        }
+        if (primaryKeys != null && !primaryKeys.isEmpty()) {
+            sb.append("    PRIMARY KEY (");
+            for (int i = 0; i < primaryKeys.size(); i++) {
+                sb.append("`").append(primaryKeys.get(i)).append("`");
+                if (i < primaryKeys.size() - 1) {
+                    sb.append(", ");
+                }
+            }
+            sb.append(") NOT ENFORCED\n");
+        } else if (sb.length() >= 2) {
+            // No PK clause — remove trailing comma from last column
+            sb.setLength(sb.length() - 2);
+            sb.append("\n");
+        }
+        return sb.toString();
+    }
+
+    private static String jdbcTypeToFlinkType(int jdbcType) {
+        return switch (jdbcType) {
+            case Types.INTEGER, Types.BIGINT, Types.SMALLINT, Types.TINYINT -> "INT";
+            case Types.VARCHAR, Types.CHAR, Types.LONGVARCHAR, Types.NVARCHAR -> "STRING";
+            case Types.DECIMAL, Types.NUMERIC -> "DECIMAL(38, 18)";
+            case Types.DATE -> "DATE";
+            case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE -> "TIMESTAMP(3)";
+            case Types.TIME -> "TIME";
+            case Types.BOOLEAN, Types.BIT -> "BOOLEAN";
+            case Types.DOUBLE, Types.FLOAT -> "DOUBLE";
+            case Types.REAL -> "FLOAT";
+            default -> "STRING";
+        };
     }
 
     private String extractHost(String jdbcUrl) {

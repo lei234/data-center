@@ -3,6 +3,7 @@ package com.datasync.batch;
 import com.datasync.batch.dto.TableSyncConfig;
 import com.datasync.datasource.DataSource;
 import com.datasync.datasource.DataSourceService;
+import com.datasync.datasource.dto.ColumnInfo;
 import com.datasync.doris.DorisService;
 import com.datasync.flink.FlinkTaskService;
 import com.datasync.infra.CryptoUtil;
@@ -14,7 +15,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.Map;
 
 @Component
 public class BatchJobOrchestrator {
@@ -88,6 +88,10 @@ public class BatchJobOrchestrator {
             String kafkaTopic = "cdc_" + ds.getName().toLowerCase() + "_" + config.tableName().toLowerCase();
             String routineLoadName = dorisTable + "_load";
 
+            // Fetch actual column metadata from the source table
+            ColumnInfo columnInfo = dataSourceService.getTableSchema(
+                    ds.getId(), task.getSchemaName(), task.getTableName());
+
             logTask(task, "INFO", "Creating Kafka topic: " + kafkaTopic);
             kafkaAdminService.createTopic(kafkaTopic, config.kafkaPartitions(), config.kafkaReplicas());
             task.setKafkaTopic(kafkaTopic);
@@ -97,7 +101,8 @@ public class BatchJobOrchestrator {
                     ds.getType().name().toLowerCase(),
                     ds.getJdbcUrl(), ds.getUsername(), dbPassword,
                     task.getSchemaName(), task.getTableName(),
-                    kafkaTopic, "localhost:9092");
+                    kafkaTopic, "localhost:9092",
+                    columnInfo.columns(), columnInfo.primaryKeyColumns());
             String flinkJobId = flinkTaskService.submitSqlJob(
                     "cdc_" + task.getTableName(), sql);
             task.setFlinkJobId(flinkJobId);
@@ -106,7 +111,7 @@ public class BatchJobOrchestrator {
             String ddl = dorisService.generateCreateTableDdl(
                     dorisDb, dorisTable,
                     config.dorisPartitionKey(), config.dorisBuckets(),
-                    Map.of("id", "BIGINT"));
+                    DorisService.buildColumnMap(columnInfo));
             dorisService.createTable(dorisDb, dorisTable, ddl);
             task.setDorisDatabase(dorisDb);
             task.setDorisTable(dorisTable);
