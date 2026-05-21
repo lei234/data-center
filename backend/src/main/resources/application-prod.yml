@@ -36,6 +36,11 @@ management:
     health:
       show-details: when-authorized
 
+datasync:
+  auth:
+    username: ${DATASYNC_AUTH_USERNAME:admin}
+    password: ${DATASYNC_AUTH_PASSWORD:}
+
 logging:
   level:
     com.datasync: INFO

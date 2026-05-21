@@ -43,5 +43,8 @@ datasync:
     api-key: ${DATASYNC_AI_API_KEY:}
     model: ${DATASYNC_AI_MODEL:gpt-3.5-turbo}
     timeout-seconds: 60
+  auth:
+    username: ${DATASYNC_AUTH_USERNAME:admin}
+    password: ${DATASYNC_AUTH_PASSWORD:}
   encryption:
     secret-key: ${DATASYNC_ENCRYPTION_KEY:}
