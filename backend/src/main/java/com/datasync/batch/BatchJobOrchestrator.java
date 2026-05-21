@@ -62,15 +62,33 @@ public class BatchJobOrchestrator {
         String dbPassword = cryptoUtil.decrypt(ds.getPasswordEncrypted());
 
         for (SyncTask task : job.getTasks()) {
-            try {
-                processSingleTask(task, ds, dbPassword);
+            boolean success = false;
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    processSingleTask(task, ds, dbPassword);
+                    success = true;
+                    break;
+                } catch (Exception e) {
+                    if (attempt < 2) {
+                        log.warn("Task failed, auto-retrying (attempt 1/2): {}.{} - {}",
+                                task.getSchemaName(), task.getTableName(), e.getMessage());
+                        logTask(task, "WARN", "Attempt " + attempt + " failed, auto-retrying: " + e.getMessage());
+                        try {
+                            Thread.sleep(3000);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                        }
+                    } else {
+                        task.setStatus(SyncTaskStatus.FAILED);
+                        task.setErrorMessage(e.getMessage());
+                        logTask(task, "ERROR", "All retries failed: " + e.getMessage());
+                        log.error("Failed to process task {}.{} after 2 attempts", task.getSchemaName(), task.getTableName(), e);
+                        job.setFailedTables(job.getFailedTables() + 1);
+                    }
+                }
+            }
+            if (success) {
                 job.setCompletedTables(job.getCompletedTables() + 1);
-            } catch (Exception e) {
-                task.setStatus(SyncTaskStatus.FAILED);
-                task.setErrorMessage(e.getMessage());
-                logTask(task, "ERROR", "Failed: " + e.getMessage());
-                log.error("Failed to process task {}.{}", task.getSchemaName(), task.getTableName(), e);
-                job.setFailedTables(job.getFailedTables() + 1);
             }
             syncTaskRepository.save(task);
             batchJobRepository.save(job);
