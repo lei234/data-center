@@ -12,11 +12,21 @@ import com.datasync.datasource.dto.ColumnInfo;
 import java.sql.Types;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @Service
 public class DorisService {
 
     private static final Logger log = LoggerFactory.getLogger(DorisService.class);
+    private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
+
+    static String validateIdentifier(String name, String context) {
+        if (name == null || !IDENTIFIER_PATTERN.matcher(name).matches()) {
+            throw new IllegalArgumentException(
+                "Invalid identifier for " + context + ": " + name);
+        }
+        return name;
+    }
 
     @Value("${datasync.doris.jdbc-url}")
     private String jdbcUrl;
@@ -37,20 +47,32 @@ public class DorisService {
     }
 
     public void createTable(String database, String tableName, String ddl) {
+        String safeDb = validateIdentifier(database, "database");
+        String safeTable = validateIdentifier(tableName, "table");
         JdbcTemplate jdbc = new JdbcTemplate(getDataSource());
         try {
-            jdbc.execute("CREATE DATABASE IF NOT EXISTS " + database);
-            jdbc.execute("USE " + database);
+            jdbc.execute("CREATE DATABASE IF NOT EXISTS `" + safeDb + "`");
+            jdbc.execute("USE `" + safeDb + "`");
             jdbc.execute(ddl);
-            log.info("Created Doris table: {}.{}", database, tableName);
+            log.info("Created Doris table: {}.{}", safeDb, safeTable);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to create Doris table: " + database + "." + tableName, e);
+            throw new RuntimeException("Failed to create Doris table", e);
         }
     }
 
     public String generateCreateTableDdl(String database, String tableName,
                                           String partitionKey, int buckets,
                                           Map<String, String> columns) {
+        validateIdentifier(database, "database");
+        validateIdentifier(tableName, "table");
+        validateIdentifier(partitionKey, "partition key");
+        if (!columns.containsKey(partitionKey)) {
+            throw new IllegalArgumentException(
+                "Partition key not found in columns: " + partitionKey);
+        }
+        for (String col : columns.keySet()) {
+            validateIdentifier(col, "column");
+        }
         StringBuilder sb = new StringBuilder();
         sb.append("CREATE TABLE `").append(database).append("`.`").append(tableName).append("` (\n");
         for (var entry : columns.entrySet()) {
@@ -70,6 +92,7 @@ public class DorisService {
         Map<String, String> map = new LinkedHashMap<>();
         // Put primary key columns first for DUPLICATE KEY / DISTRIBUTED BY HASH
         for (String pk : columnInfo.primaryKeyColumns()) {
+            validateIdentifier(pk, "primary key column");
             for (var col : columnInfo.columns()) {
                 if (col.name().equals(pk)) {
                     map.put(col.name(), jdbcTypeToDorisType(col.jdbcType(), col.typeName()));
@@ -80,6 +103,7 @@ public class DorisService {
         // Then put remaining columns
         for (var col : columnInfo.columns()) {
             if (!map.containsKey(col.name())) {
+                validateIdentifier(col.name(), "column");
                 map.put(col.name(), jdbcTypeToDorisType(col.jdbcType(), col.typeName()));
             }
         }
@@ -109,6 +133,9 @@ public class DorisService {
 
     public void createRoutineLoad(String database, String loadName, String kafkaTopic,
                                    String kafkaBootstrap, int concurrent, int maxIntervalSeconds) {
+        String safeDb = validateIdentifier(database, "database");
+        String safeLoad = validateIdentifier(loadName, "routine load");
+        String safeTopic = validateIdentifier(kafkaTopic, "kafka topic");
         String sql = """
                 CREATE ROUTINE LOAD `%s`.`%s` ON `%s`
                 COLUMNS(*)
@@ -119,15 +146,15 @@ public class DorisService {
                     "max_batch_interval" = "%d",
                     "format" = "json"
                 );
-                """.formatted(database, loadName, loadName.replace("_load", ""),
-                        kafkaBootstrap, kafkaTopic, concurrent, maxIntervalSeconds);
+                """.formatted(safeDb, safeLoad, safeLoad.replace("_load", ""),
+                        kafkaBootstrap, safeTopic, concurrent, maxIntervalSeconds);
 
         JdbcTemplate jdbc = new JdbcTemplate(getDataSource());
         try {
             jdbc.execute(sql);
-            log.info("Created Routine Load: {}.{}", database, loadName);
+            log.info("Created Routine Load: {}.{}", safeDb, safeLoad);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to create Routine Load: " + loadName, e);
+            throw new RuntimeException("Failed to create Routine Load", e);
         }
     }
 
