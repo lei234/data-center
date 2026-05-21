@@ -4,10 +4,12 @@ import {
   DatabaseOutlined,
   TableOutlined,
   MonitorOutlined,
+  SendOutlined,
 } from '@ant-design/icons';
 import DataSourcePage from './pages/DataSourcePage';
 import TableSelectorPage from './pages/TableSelectorPage';
 import TaskMonitorPage from './pages/TaskMonitorPage';
+import BatchJobPage from './pages/BatchJobPage';
 
 const { Sider, Content } = Layout;
 
@@ -15,6 +17,7 @@ const menuItems = [
   { key: '/datasources', icon: <DatabaseOutlined />, label: <Link to="/datasources">数据源管理</Link> },
   { key: '/table-selector', icon: <TableOutlined />, label: <Link to="/table-selector">表选择 & AI 分析</Link> },
   { key: '/tasks', icon: <MonitorOutlined />, label: <Link to="/tasks">任务监控</Link> },
+  { key: '/batch-job', icon: <SendOutlined />, label: <Link to="/batch-job">批量任务</Link> },
 ];
 
 function AppLayout() {
@@ -32,6 +35,7 @@ function AppLayout() {
           <Route path="/datasources" element={<DataSourcePage />} />
           <Route path="/table-selector" element={<TableSelectorPage />} />
           <Route path="/tasks" element={<TaskMonitorPage />} />
+          <Route path="/batch-job" element={<BatchJobPage />} />
           <Route path="*" element={<DataSourcePage />} />
         </Routes>
       </Content>

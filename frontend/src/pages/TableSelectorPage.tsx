@@ -1,13 +1,15 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, Select, Table, Button, Space, message, Tag, Steps, Collapse } from 'antd';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { EyeOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { EyeOutlined, ThunderboltOutlined, SendOutlined } from '@ant-design/icons';
 import { datasourceApi } from '../api/datasources';
 import { aiApi } from '../api/ai';
 import type { ColumnInfo, AnalysisResult } from '../types';
 import TableDetailModal from './TableDetailModal';
 
 export default function TableSelectorPage() {
+  const navigate = useNavigate();
   const [selectedDs, setSelectedDs] = useState<number | null>(null);
   const [selectedRows, setSelectedRows] = useState<any[]>([]);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -54,6 +56,23 @@ export default function TableSelectorPage() {
       });
     }
     analyzeMutation.mutate(configs);
+  };
+
+  const handleCreateBatchJob = () => {
+    if (!selectedDs || analysisResults.length === 0) return;
+    const ds = sources?.find(s => s.id === selectedDs);
+    const schemaMap: Record<string, string> = {};
+    selectedRows.forEach(r => {
+      schemaMap[r.tableName] = r.schemaName;
+    });
+    navigate('/batch-job', {
+      state: {
+        results: analysisResults,
+        schemaMap,
+        dataSourceId: selectedDs,
+        dataSourceName: ds?.name || '',
+      },
+    });
   };
 
   const tableColumns = [
@@ -111,6 +130,11 @@ export default function TableSelectorPage() {
               </div>
             ),
           }))} />
+          <div style={{ marginTop: 16, textAlign: 'right' }}>
+            <Button type="primary" icon={<SendOutlined />} onClick={handleCreateBatchJob}>
+              创建批量任务
+            </Button>
+          </div>
         </Card>
       )}
 
