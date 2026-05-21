@@ -1,0 +1,3 @@
+/opt/data-center/backend/src/test/java/com/datasync/ai/AiServiceTest.java
+/opt/data-center/backend/src/test/java/com/datasync/datasource/DataSourceServiceTest.java
+/opt/data-center/backend/src/test/java/com/datasync/infra/CryptoUtilTest.java
