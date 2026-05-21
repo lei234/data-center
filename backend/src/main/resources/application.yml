@@ -15,25 +15,33 @@ spring:
         format_sql: true
   h2:
     console:
-      enabled: true
-      path: /h2-console
+      enabled: false
+  lifecycle:
+    timeout-per-shutdown-phase: 120s
 
 server:
   port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 datasync:
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${DATASYNC_KAFKA_BOOTSTRAP:localhost:9092}
   flink:
-    rest-url: http://localhost:8081
+    rest-url: ${DATASYNC_FLINK_REST_URL:http://localhost:8081}
   doris:
-    jdbc-url: jdbc:mysql://localhost:9030
-    username: root
-    password:
+    jdbc-url: ${DATASYNC_DORIS_JDBC_URL:jdbc:mysql://localhost:9030}
+    username: ${DATASYNC_DORIS_USERNAME:root}
+    password: ${DATASYNC_DORIS_PASSWORD:}
   ai:
     provider: openai
     api-key: ${DATASYNC_AI_API_KEY:}
-    model: gpt-4
+    model: ${DATASYNC_AI_MODEL:gpt-3.5-turbo}
     timeout-seconds: 60
   encryption:
-    secret-key: ${DATASYNC_ENCRYPTION_KEY:change-this-to-a-secure-32-byte-key!}
+    secret-key: ${DATASYNC_ENCRYPTION_KEY:}

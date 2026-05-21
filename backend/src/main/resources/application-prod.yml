@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: ${DATASYNC_DB_URL:jdbc:mysql://localhost:3306/datasync}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DATASYNC_DB_USERNAME:datasync}
+    password: ${DATASYNC_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+      max-lifetime: 1200000
+
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  h2:
+    console:
+      enabled: false
+
+  lifecycle:
+    timeout-per-shutdown-phase: 120s
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.datasync: INFO
+    org.springframework: WARN
