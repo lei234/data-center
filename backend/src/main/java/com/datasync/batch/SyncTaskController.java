@@ -1,7 +1,8 @@
 package com.datasync.batch;
 
+import com.datasync.batch.dto.SyncTaskResponse;
+import com.datasync.batch.dto.TaskLogEntry;
 import com.datasync.flink.FlinkTaskService;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -99,11 +100,6 @@ public class SyncTaskController {
         return toResponse(task);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public String handleIllegalArgument(IllegalArgumentException e) {
-        return e.getMessage();
-    }
 
     private SyncTaskResponse toResponse(SyncTask task) {
         return new SyncTaskResponse(
@@ -121,25 +117,4 @@ public class SyncTaskController {
                 task.getCreatedAt()
         );
     }
-
-    public record SyncTaskResponse(
-            Long id,
-            Long batchJobId,
-            String schemaName,
-            String tableName,
-            String kafkaTopic,
-            String dorisDatabase,
-            String dorisTable,
-            String flinkJobId,
-            String routineLoadName,
-            SyncTaskStatus status,
-            String errorMessage,
-            java.time.Instant createdAt
-    ) {}
-
-    public record TaskLogEntry(
-            String timestamp,
-            String level,
-            String message
-    ) {}
 }

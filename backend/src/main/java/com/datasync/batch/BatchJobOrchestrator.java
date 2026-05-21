@@ -147,7 +147,7 @@ public class BatchJobOrchestrator {
             task.setErrorMessage(e.getMessage());
             logTask(task, "ERROR", "Retry failed: " + e.getMessage());
             syncTaskRepository.save(task);
-            throw new RuntimeException("Retry failed: " + e.getMessage(), e);
+            throw new IllegalStateException("Retry failed: " + e.getMessage(), e);
         }
     }
 

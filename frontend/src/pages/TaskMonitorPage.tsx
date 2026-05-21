@@ -121,7 +121,7 @@ export default function TaskMonitorPage() {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      render: (s: string) => <Tag color={statusColor[s]}>{s}</Tag>,
+      render: (s: string) => <Tag color={statusColor[s] || 'default'}>{s}</Tag>,
     },
     { title: '错误信息', dataIndex: 'errorMessage', key: 'errorMessage', ellipsis: true },
     {
