@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.datasync.infra.CryptoUtilTest
--------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.172 s -- in com.datasync.infra.CryptoUtilTest
