@@ -113,7 +113,8 @@ public class DataSourceService {
                 String tableName = rs.getString("TABLE_NAME");
                 String remark = rs.getString("REMARKS");
                 int colCount = columnCounts.getOrDefault(tableName, 0);
-                tables.add(new TableInfo(schema, tableName, remark, colCount, 0));
+                long rowCount = getRowCount(conn, schema, tableName);
+                tables.add(new TableInfo(schema, tableName, remark, colCount, rowCount));
             }
         } catch (SQLException e) {
             throw new RuntimeException("Failed to fetch tables: " + e.getMessage(), e);
@@ -134,6 +135,30 @@ public class DataSourceService {
         }
         rs.close();
         return counts;
+    }
+
+    private long getRowCount(Connection conn, String schema, String table) {
+        try {
+            String quote = conn.getMetaData().getIdentifierQuoteString();
+            if (quote == null || quote.isBlank() || " ".equals(quote)) {
+                quote = "";
+            }
+            String fullName = (schema != null && !schema.isEmpty())
+                ? quote + schema + quote + "." + quote + table + quote
+                : quote + table + quote;
+            String sql = "SELECT COUNT(*) FROM " + fullName;
+            try (Statement stmt = conn.createStatement()) {
+                stmt.setQueryTimeout(10);
+                try (ResultSet rs = stmt.executeQuery(sql)) {
+                    if (rs.next()) {
+                        return rs.getLong(1);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            // COUNT failure should not break table enumeration; return 0 as fallback
+        }
+        return 0;
     }
 
     private ColumnInfo fetchTableSchema(DataSource ds, String schemaName, String tableName) {
@@ -181,7 +206,8 @@ public class DataSourceService {
                 ));
             }
 
-            return new ColumnInfo(schemaName, tableName, columns, pkColumns, indexes, 0);
+            long estimatedRows = getRowCount(conn, schemaName, tableName);
+            return new ColumnInfo(schemaName, tableName, columns, pkColumns, indexes, estimatedRows);
         } catch (SQLException e) {
             throw new RuntimeException("Failed to fetch table schema: " + e.getMessage(), e);
         }
