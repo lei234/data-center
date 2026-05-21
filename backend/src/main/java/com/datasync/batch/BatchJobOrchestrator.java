@@ -80,7 +80,7 @@ public class BatchJobOrchestrator {
         batchJobRepository.save(job);
     }
 
-    private void processSingleTask(SyncTask task, DataSource ds, String dbPassword) {
+    void processSingleTask(SyncTask task, DataSource ds, String dbPassword) {
         try {
             TableSyncConfig config = objectMapper.readValue(task.getConfigJson(), TableSyncConfig.class);
             String dorisDb = "dwd_" + ds.getName().toLowerCase();
@@ -124,6 +124,30 @@ public class BatchJobOrchestrator {
             logTask(task, "INFO", "Task completed successfully");
         } catch (Exception e) {
             throw new RuntimeException("Processing failed: " + e.getMessage(), e);
+        }
+    }
+
+    public void retryTask(Long syncTaskId) {
+        SyncTask task = syncTaskRepository.findById(syncTaskId)
+                .orElseThrow(() -> new IllegalArgumentException("SyncTask not found: " + syncTaskId));
+
+        DataSource ds = dataSourceService.getById(task.getBatchJob().getDataSourceId())
+                .orElseThrow(() -> new IllegalArgumentException("DataSource not found"));
+        String dbPassword = cryptoUtil.decrypt(ds.getPasswordEncrypted());
+
+        task.setStatus(SyncTaskStatus.RUNNING);
+        task.setErrorMessage(null);
+        syncTaskRepository.save(task);
+
+        try {
+            processSingleTask(task, ds, dbPassword);
+            syncTaskRepository.save(task);
+        } catch (Exception e) {
+            task.setStatus(SyncTaskStatus.FAILED);
+            task.setErrorMessage(e.getMessage());
+            logTask(task, "ERROR", "Retry failed: " + e.getMessage());
+            syncTaskRepository.save(task);
+            throw new RuntimeException("Retry failed: " + e.getMessage(), e);
         }
     }
 

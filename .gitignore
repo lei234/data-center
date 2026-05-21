@@ -65,3 +65,4 @@ logs/
 
 # Test output
 test-output/
+*.tar.gz

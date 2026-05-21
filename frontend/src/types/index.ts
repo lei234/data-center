@@ -79,3 +79,9 @@ export interface BatchJobResponse {
   tasks: TaskSummary[];
   createdAt: string;
 }
+
+export interface TaskLogEntry {
+  timestamp: string;
+  level: string;
+  message: string;
+}
